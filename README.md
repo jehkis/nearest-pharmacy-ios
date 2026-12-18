@@ -1,5 +1,7 @@
 # Lähiapteekki · SwiftUI
 
+[Kokeile iPhone-simulaattorissa · Download and installation](TESTING.md)
+
 Find the closest recorded Finnish pharmacy using Core Location or a manually chosen point. The map uses MapKit and routing opens Apple Maps. No API keys, package managers or account are required for simulator use.
 
 ## Run
@@ -8,7 +10,7 @@ Find the closest recorded Finnish pharmacy using Core Location or a manually cho
 2. Select Lahella and an iOS 17+ simulator. Press Cmd-R. For a device, select your signing team and a unique bundle ID first.
 3. The Helsinki example works without permission. Set a custom location in Simulator → Features → Location and tap **Käytä sijaintiani** to test a real fix.
 
-The GitHub workflow builds the simulator target on macOS. Run locally with
+The GitHub workflow builds and launches the simulator app on macOS. Run locally with
 ```sh
 xcodebuild -project Lahella.xcodeproj -target Lahella -configuration Debug -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO build
 ```
