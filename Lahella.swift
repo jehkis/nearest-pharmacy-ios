@@ -21,6 +21,8 @@ struct FinderView: View {
     @State private var origin = CLLocation(latitude: 60.16952, longitude: 24.93545)
     @State private var label = "Esimerkki · Helsinki"
     @State private var rows: [ResultRow] = []
+    @Environment(\.scenePhase) private var phase
+    @State private var onlyOpen = false
     @State private var selected = 0
     @State private var query = ""
     @State private var info = false
@@ -34,13 +36,19 @@ struct FinderView: View {
         query = ""
         origin = location
         label = title
-        rows = directory.nearest(to: location)
+        refresh(location, reset: true)
+    }
+
+    private func refresh(_ point: CLLocation, reset: Bool = false) {
+        let next = directory.nearest(to: point, openAt: onlyOpen ? FinnishTime(Date()) : nil)
+        if !reset && next.map({ $0.id }) == rows.map({ $0.id }) { return }
+        rows = next
         focus(0)
     }
 
     private func focus(_ index: Int) {
         selected = index
-        let span = max(900, rows[index].meters * 3.2)
+        let span = rows.indices.contains(index) ? max(900, rows[index].meters * 3.2) : 1800
         camera = .region(MKCoordinateRegion(center: origin.coordinate,
                                             latitudinalMeters: span, longitudinalMeters: span))
     }
@@ -105,6 +113,15 @@ struct FinderView: View {
                               systemImage: "location.fill").frame(maxWidth: .infinity)
                     }.buttonStyle(.borderedProminent).controlSize(.large).disabled(locator.busy)
                     search
+                    Toggle("Auki nyt", isOn: $onlyOpen)
+                        .onChange(of: onlyOpen) { _, _ in refresh(origin, reset: true) }
+                    if onlyOpen {
+                        Text("Arvio Suomen ajan ja normaalien aukioloaikojen mukaan. Pyhinä ajat voivat poiketa. Puuttuvat tiedot on rajattu pois.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                        if rows.isEmpty {
+                            Text("Avoimia apteekkeja ei löytynyt. Näytä kaikki poistamalla rajaus.")
+                        }
+                    }
                     if let warning = locator.warning { Text(warning).font(.callout) }
                     Text(label + " · Linnuntietä").font(.subheadline).foregroundStyle(.secondary)
                     map
@@ -142,6 +159,16 @@ struct FinderView: View {
                 locator.onFix = { location in
                     move(location, "Oma sijainti (±\(Int(location.horizontalAccuracy)) m)")
                 }
+            }
+            .background {
+                TimelineView(.everyMinute) { tick in
+                    Color.clear.onChange(of: tick.date) { _, _ in
+                        if onlyOpen { refresh(origin) }
+                    }
+                }
+            }
+            .onChange(of: phase) { _, state in
+                if state == .active && onlyOpen { refresh(origin) }
             }
             .onDisappear { locator.onFix = nil }
             .sheet(isPresented: $info) {
