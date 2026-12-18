@@ -35,3 +35,19 @@ jobs:
         with:
           name: screenshot
           path: screenshot.png
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/simulator-v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+      - name: Publish tested simulator build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          unzip -t simulator/Lahella-Simulator.zip
+          gh release create "$GITHUB_REF_NAME" simulator/Lahella-Simulator.zip screenshot/screenshot.png \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "Lähiapteekki · iOS Simulator" \
+            --notes "Mac + Xcode, iOS 17+. Pura ZIP ja vedä Lahella.app iPhone-simulaattoriin. [Ohje](https://github.com/jehkis/nearest-pharmacy-ios/blob/main/TESTING.md). [Kokeile selaimessa](https://jehkis.github.io/nearest-pharmacy-web/)."

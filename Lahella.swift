@@ -123,6 +123,7 @@ struct FinderView: View {
                                     Text(row.distance).font(.subheadline)
                                 }.contentShape(Rectangle())
                             }.buttonStyle(.plain)
+                            OpeningHours(place: row.place, selected: selected == i).id(row.id)
                             if selected == i {
                                 Button { route(row.place) } label: {
                                     Label("Avaa reittiohjeet", systemImage: "arrow.triangle.turn.up.right.diamond")
@@ -154,5 +155,42 @@ struct FinderView: View {
                 }.padding()
             }
         }.tint(green)
+    }
+}
+
+private struct OpeningHours: View {
+    let place: Place
+    let selected: Bool
+
+    var body: some View {
+        TimelineView(.everyMinute) { context in
+            let today = place.weekday(context.date)
+            VStack(alignment: .leading, spacing: 8) {
+                if place.hours.count == 7 {
+                    Text("Tänään normaalisti · " + place.hours[today])
+                        .font(.subheadline.weight(.medium))
+                    if selected {
+                        DisclosureGroup("Viikon aukioloajat") {
+                            ForEach(0..<7, id: \.self) { i in
+                                HStack {
+                                    Text(Place.weekdays[i])
+                                    Spacer()
+                                    Text(place.hours[i])
+                                }
+                                .fontWeight(i == today ? .bold : .regular)
+                                .monospacedDigit()
+                            }
+                            Text("Pyhinä ja poikkeuspäivinä ajat voivat muuttua.")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                } else {
+                    Text("Aukioloajat eivät ole tiedossa").foregroundStyle(.secondary)
+                }
+                if selected {
+                    Link("Tarkista Google Mapsista ↗", destination: place.checkURL)
+                }
+            }.font(.footnote).frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 }
